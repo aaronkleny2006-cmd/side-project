@@ -2,6 +2,10 @@
 const express = require('express');
 const router = express.Router();
 const Budget = require('../models/Budget');
+const authMiddleware = require('../middleware/authMiddleware');
+
+router.use(authMiddleware);
+
 
 // Get the budget for a month
 router.get('/:month', async (req, res) => {

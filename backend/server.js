@@ -7,6 +7,8 @@ const cors = require('cors');
 const cookieParser = require('cookie-parser');
 const expenseRoutes = require('./routes/expenseRoutes');
 const budgetRoutes = require('./routes/budgetRoutes');
+const incomeRoutes = require('./routes/incomeRoutes');
+const authRoutes = require('./routes/authRoutes');
 
 const app = express();
 
@@ -17,8 +19,10 @@ app.use(cors({
 
 app.use(express.json());
 app.use(cookieParser());
+app.use('/api/auth', authRoutes);
 app.use('/api/expenses', expenseRoutes);
 app.use('/api/budgets', budgetRoutes);
+app.use('/api/income', incomeRoutes);
 
 mongoose.connect(process.env.MONGO_URI)
     .then(() => console.log('MongoDB Connected Successfully'))
