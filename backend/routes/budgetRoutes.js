@@ -6,11 +6,11 @@ const authMiddleware = require('../middleware/authMiddleware');
 
 router.use(authMiddleware);
 
-
-// Get the budget for a month
+// GET: Get the logged-in user's budget for a month
 router.get('/:month', async (req, res) => {
   try {
     const budget = await Budget.findOne({
+      userId: req.user.userId,
       month: req.params.month
     });
 
@@ -20,7 +20,7 @@ router.get('/:month', async (req, res) => {
   }
 });
 
-// Save or update the budget
+// PUT: Save or update the logged-in user's budget
 router.put('/:month', async (req, res) => {
   try {
     const amount = Number(req.body.amount);
@@ -32,16 +32,24 @@ router.put('/:month', async (req, res) => {
     }
 
     const budget = await Budget.findOneAndUpdate(
-      { month: req.params.month },
       {
-        month: req.params.month,
-        amount: amount
+        userId: req.user.userId,
+        month: req.params.month
       },
-     {
-     returnDocument: 'after',
-     upsert: true,
-    runValidators: true
-    }
+      {
+        $set: {
+          amount: amount
+        },
+        $setOnInsert: {
+          userId: req.user.userId,
+          month: req.params.month
+        }
+      },
+      {
+        new: true,
+        upsert: true,
+        runValidators: true
+      }
     );
 
     res.json(budget);
