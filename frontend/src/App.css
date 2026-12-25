@@ -1775,3 +1775,31 @@ button:active {
     color: #dc2626;
     margin-bottom: 15px;
 }
+
+.logout-button {
+  margin-left: auto !important;
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  padding: 11px 22px !important;
+  border: 1px solid #176b50 !important;
+  border-radius: 10px !important;
+  background: linear-gradient(135deg, #176b50, #104b3a) !important;
+  color: #ffffff !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.3px;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(16, 75, 58, 0.18);
+  transition: all 0.25s ease;
+}
+
+.logout-button:hover {
+  background: linear-gradient(135deg, #21845f, #176b50) !important;
+  box-shadow: 0 6px 16px rgba(16, 75, 58, 0.25);
+  transform: translateY(-2px);
+}
+
+.logout-button:active {
+  transform: translateY(0);
+}

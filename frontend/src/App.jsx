@@ -327,6 +327,14 @@ const monthlyChange = previousMonthSpend === 0
   : ((currentMonthSpend - previousMonthSpend) /
       previousMonthSpend) * 100;
 
+      const handleLogout = async () => {
+  try {
+    await axios.post(`${API_BASE_URL}/api/auth/logout`);
+    setIsLoggedIn(false);
+  } catch (error) {
+    setError('Unable to log out. Please try again.');
+  }
+};
     if (checkingLogin) {
     return <div>Checking login...</div>;
   }
@@ -338,15 +346,24 @@ const monthlyChange = previousMonthSpend === 0
   return (
     <div className="app">
       <header className="topbar">
-        <a className="brand" href="#" aria-label="Spendwise home">
-          <span className="brand-mark">₹</span>
-          <span>spend<span className="brand-light">wise</span></span>
-        </a>
-        <span className="topbar-tag">
-          <span className="live-dot"></span>
-          PERSONAL FINANCE
-        </span>
-      </header>
+  <a className="brand" href="#" aria-label="Spendwise home">
+    <span className="brand-mark">₹</span>
+    <span>spend<span className="brand-light">wise</span></span>
+  </a>
+
+  <span className="topbar-tag">
+    <span className="live-dot"></span>
+    PERSONAL FINANCE
+  </span>
+
+  <button
+    type="button"
+    className="logout-button"
+    onClick={handleLogout}
+  >
+    Log Out
+  </button>
+</header>
 
       <section className="hero">
         <div className="hero-copy">
