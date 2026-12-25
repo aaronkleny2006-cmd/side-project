@@ -2,6 +2,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import axios from 'axios';
 import './App.css';
+axios.defaults.withCredentials = true;
+import Login from './Login';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 
@@ -25,6 +27,8 @@ const categoryIcons = {
 };
 
 function App() {
+  const [isLoggedIn, setIsLoggedIn] = useState(false);
+  const [checkingLogin, setCheckingLogin] = useState(true);
   const [expenses, setExpenses] = useState([]);
   const [selectedYear, setSelectedYear] = useState(
   String(new Date().getFullYear())
@@ -47,6 +51,23 @@ function App() {
   const [filter, setFilter] = useState('All');
   const [sort, setSort] = useState('newest');
   const formRef = useRef(null);
+
+  useEffect(() => {
+  const checkLogin = async () => {
+    try {
+      await axios.get(`${API_BASE_URL}/api/auth/me`, {
+        withCredentials: true
+      });
+      setIsLoggedIn(true);
+    } catch {
+      setIsLoggedIn(false);
+    } finally {
+      setCheckingLogin(false);
+    }
+  };
+
+  checkLogin();
+}, []);
 
   const fetchExpenses = async () => {
     try {
@@ -96,9 +117,11 @@ const saveBudget = async () => {
 };
 
 useEffect(() => {
-  fetchExpenses();
-  fetchBudget();
-}, []);
+  if (isLoggedIn) {
+    fetchExpenses();
+    fetchBudget();
+  }
+}, [isLoggedIn]);
 
   const resetForm = () => {
     setTitle('');
@@ -303,6 +326,14 @@ const monthlyChange = previousMonthSpend === 0
   ? null
   : ((currentMonthSpend - previousMonthSpend) /
       previousMonthSpend) * 100;
+
+    if (checkingLogin) {
+    return <div>Checking login...</div>;
+  }
+
+  if (!isLoggedIn) {
+    return <Login onLogin={() => setIsLoggedIn(true)} />;
+  }
 
   return (
     <div className="app">
