@@ -6,21 +6,30 @@ const authMiddleware = require('../middleware/authMiddleware');
 
 router.use(authMiddleware);
 
-
-// GET: View all expenses
+// GET: View only the logged-in user's expenses
 router.get('/', async (req, res) => {
     try {
-        const expenses = await Expense.find().sort({ date: -1 });
+        const expenses = await Expense.find({
+            userId: req.user.userId
+        }).sort({ date: -1 });
+
         res.json(expenses);
     } catch (err) {
         res.status(500).json({ message: err.message });
     }
 });
 
-// POST: Add an expense
+// POST: Add an expense for the logged-in user
 router.post('/', async (req, res) => {
     try {
-        const expense = new Expense(req.body);
+        const expense = new Expense({
+            title: req.body.title,
+            amount: req.body.amount,
+            category: req.body.category,
+            date: req.body.date,
+            userId: req.user.userId
+        });
+
         const savedExpense = await expense.save();
         res.status(201).json(savedExpense);
     } catch (err) {
@@ -28,12 +37,20 @@ router.post('/', async (req, res) => {
     }
 });
 
-// PUT: Update an expense
+// PUT: Update only the logged-in user's expense
 router.put('/:id', async (req, res) => {
     try {
-        const updatedExpense = await Expense.findByIdAndUpdate(
-            req.params.id,
-            req.body,
+        const updatedExpense = await Expense.findOneAndUpdate(
+            {
+                _id: req.params.id,
+                userId: req.user.userId
+            },
+            {
+                title: req.body.title,
+                amount: req.body.amount,
+                category: req.body.category,
+                date: req.body.date
+            },
             { new: true, runValidators: true }
         );
 
@@ -47,10 +64,13 @@ router.put('/:id', async (req, res) => {
     }
 });
 
-// DELETE: Delete an expense
+// DELETE: Delete only the logged-in user's expense
 router.delete('/:id', async (req, res) => {
     try {
-        const deletedExpense = await Expense.findByIdAndDelete(req.params.id);
+        const deletedExpense = await Expense.findOneAndDelete({
+            _id: req.params.id,
+            userId: req.user.userId
+        });
 
         if (!deletedExpense) {
             return res.status(404).json({ message: 'Expense not found' });
