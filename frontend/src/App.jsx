@@ -9,10 +9,20 @@ const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 
 const API = `${API_BASE_URL}/api/expenses`;
 const BUDGET_API = `${API_BASE_URL}/api/budgets`;
+const INCOME_API = `${API_BASE_URL}/api/income`;
 
 const categories = [
   'Food', 'Transport', 'Shopping', 'Bills',
   'Education', 'Health', 'Entertainment', 'Other'
+];
+
+const incomeCategories = [
+    'Salary',
+    'Business',
+    'Freelance',
+    'Investment',
+    'Gift',
+    'Other'
 ];
 
 const categoryIcons = {
@@ -30,6 +40,16 @@ function App() {
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [checkingLogin, setCheckingLogin] = useState(true);
   const [expenses, setExpenses] = useState([]);
+  const [incomes, setIncomes] = useState([]);
+const [incomeTitle, setIncomeTitle] = useState('');
+const [incomeAmount, setIncomeAmount] = useState('');
+const [incomeCategory, setIncomeCategory] = useState('Salary');
+const [incomeDate, setIncomeDate] = useState(
+    new Date().toISOString().split('T')[0]
+);
+const [incomeNotes, setIncomeNotes] = useState('');
+const [incomeEditId, setIncomeEditId] = useState(null);
+const [incomeError, setIncomeError] = useState('');
   const [selectedYear, setSelectedYear] = useState(
   String(new Date().getFullYear())
 );
@@ -51,6 +71,7 @@ function App() {
   const [filter, setFilter] = useState('All');
   const [sort, setSort] = useState('newest');
   const formRef = useRef(null);
+  const incomeFormRef = useRef(null);
 
   useEffect(() => {
   const checkLogin = async () => {
@@ -78,6 +99,96 @@ function App() {
       setError('Unable to load expenses. Check that the backend is running.');
     }
   };
+
+  const fetchIncomes = async () => {
+    try {
+        const res = await axios.get(INCOME_API);
+        setIncomes(res.data);
+        setIncomeError('');
+    } catch (error) {
+        setIncomeError(
+            error.response?.data?.message || 'Unable to load income records.'
+        );
+    }
+};
+
+const resetIncomeForm = () => {
+    setIncomeTitle('');
+    setIncomeAmount('');
+    setIncomeCategory('Salary');
+    setIncomeDate(new Date().toISOString().split('T')[0]);
+    setIncomeNotes('');
+    setIncomeEditId(null);
+    setIncomeError('');
+};
+
+const handleIncomeSubmit = async (e) => {
+    e.preventDefault();
+
+    if (!incomeTitle.trim() || !incomeAmount || Number(incomeAmount) <= 0) {
+        setIncomeError('Please enter a valid title and amount.');
+        return;
+    }
+
+    const incomeData = {
+        title: incomeTitle.trim(),
+        amount: Number(incomeAmount),
+        category: incomeCategory,
+        date: incomeDate,
+        notes: incomeNotes
+    };
+
+    try {
+        if (incomeEditId) {
+            await axios.put(`${INCOME_API}/${incomeEditId}`, incomeData);
+        } else {
+            await axios.post(INCOME_API, incomeData);
+        }
+
+        await fetchIncomes();
+        resetIncomeForm();
+    } catch (error) {
+        setIncomeError(
+            error.response?.data?.message || 'Unable to save income.'
+        );
+    }
+};
+
+const handleIncomeEdit = (income) => {
+    setIncomeEditId(income._id);
+    setIncomeTitle(income.title);
+    setIncomeAmount(String(income.amount));
+    setIncomeCategory(income.category);
+    setIncomeDate(new Date(income.date).toISOString().split('T')[0]);
+    setIncomeNotes(income.notes || '');
+    setIncomeError('');
+
+    setTimeout(() => {
+        incomeFormRef.current?.scrollIntoView({
+            behavior: 'smooth',
+            block: 'center'
+        });
+    }, 100);
+};
+
+const handleIncomeDelete = async (id) => {
+    if (!window.confirm('Are you sure you want to delete this income record?')) {
+        return;
+    }
+
+    try {
+        await axios.delete(`${INCOME_API}/${id}`);
+        await fetchIncomes();
+
+        if (incomeEditId === id) {
+            resetIncomeForm();
+        }
+    } catch (error) {
+        setIncomeError(
+            error.response?.data?.message || 'Unable to delete income.'
+        );
+    }
+};
   
 const fetchBudget = async () => {
   try {
@@ -120,6 +231,7 @@ useEffect(() => {
   if (isLoggedIn) {
     fetchExpenses();
     fetchBudget();
+    fetchIncomes();
   }
 }, [isLoggedIn]);
 
@@ -215,6 +327,21 @@ const total = selectedYearExpenses.reduce(
     (sum, expense) => sum + Number(expense.amount),
     0
   );
+
+  const totalIncome = incomes.reduce(
+    (sum, income) => sum + Number(income.amount),
+    0
+);
+
+const thisMonthIncome = incomes
+    .filter((income) => {
+        const d = new Date(income.date);
+        const now = new Date();
+
+        return d.getMonth() === now.getMonth() &&
+            d.getFullYear() === now.getFullYear();
+    })
+    .reduce((sum, income) => sum + Number(income.amount), 0);
 
   const filteredExpenses = useMemo(() => {
     return selectedYearExpenses
@@ -431,6 +558,36 @@ const monthlyChange = previousMonthSpend === 0
           <p>Total entries recorded</p>
         </article>
       </section>
+
+      <section className="stats-grid income-stats">
+    <article className="stat-card stat-main">
+        <div className="stat-top">
+            <span>Total recorded income</span>
+            <span className="stat-icon">↗</span>
+        </div>
+        <h2>
+            ₹{totalIncome.toLocaleString('en-IN', {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2
+            })}
+        </h2>
+        <p>Across all recorded income</p>
+    </article>
+
+    <article className="stat-card">
+        <div className="stat-top">
+            <span>This month's income</span>
+            <span className="stat-icon mint-icon">₹</span>
+        </div>
+        <h2>
+            ₹{thisMonthIncome.toLocaleString('en-IN', {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2
+            })}
+        </h2>
+        <p>Income received this month</p>
+    </article>
+</section>
 
       <section className="analytics-section">
         <div className="analytics-heading">
@@ -752,6 +909,95 @@ const monthlyChange = previousMonthSpend === 0
   </p>
 </section>
 
+<section className="panel form-panel income-panel">
+    <div className="section-heading">
+        <div>
+            <p className="section-kicker">MONEY COMING IN</p>
+            <h2>{incomeEditId ? 'Edit income' : 'Add an income'}</h2>
+        </div>
+        <span className="heading-icon">＋</span>
+    </div>
+
+    <p className="section-description">
+        Record your earnings and other income.
+    </p>
+
+    <form ref={incomeFormRef} onSubmit={handleIncomeSubmit}>
+        <label htmlFor="income-title">Income name</label>
+        <input
+            id="income-title"
+            type="text"
+            placeholder="e.g. Monthly salary"
+            value={incomeTitle}
+            onChange={(e) => setIncomeTitle(e.target.value)}
+            maxLength={100}
+            required
+        />
+
+        <label htmlFor="income-amount">Amount</label>
+        <div className="amount-input">
+            <span>₹</span>
+            <input
+                id="income-amount"
+                type="number"
+                placeholder="0.00"
+                min="0.01"
+                step="0.01"
+                value={incomeAmount}
+                onChange={(e) => setIncomeAmount(e.target.value)}
+                required
+            />
+        </div>
+
+        <label htmlFor="income-category">Category</label>
+        <select
+            id="income-category"
+            value={incomeCategory}
+            onChange={(e) => setIncomeCategory(e.target.value)}
+        >
+            {incomeCategories.map((item) => (
+                <option key={item} value={item}>{item}</option>
+            ))}
+        </select>
+
+        <label htmlFor="income-date">Date</label>
+        <input
+            id="income-date"
+            type="date"
+            value={incomeDate}
+            onChange={(e) => setIncomeDate(e.target.value)}
+            required
+        />
+
+        <label htmlFor="income-notes">Notes (optional)</label>
+        <input
+            id="income-notes"
+            type="text"
+            placeholder="Add a note"
+            value={incomeNotes}
+            onChange={(e) => setIncomeNotes(e.target.value)}
+        />
+
+        {incomeError && (
+            <p className="error">{incomeError}</p>
+        )}
+
+        <button className="primary" type="submit">
+            {incomeEditId ? '✓ Save changes' : '+ Add income'}
+        </button>
+
+        {incomeEditId && (
+            <button
+                className="secondary"
+                type="button"
+                onClick={resetIncomeForm}
+            >
+                Cancel editing
+            </button>
+        )}
+    </form>
+</section>
+
       <main className="dashboard">
         <section className="panel form-panel">
           <div className="section-heading">
@@ -955,6 +1201,84 @@ const monthlyChange = previousMonthSpend === 0
           </div>
         </section>
       </main>
+
+      <section className="panel transactions-panel income-transactions">
+    <div className="section-heading">
+        <div>
+            <p className="section-kicker">YOUR EARNINGS</p>
+            <h2>Income history</h2>
+        </div>
+        <span className="count-badge">{incomes.length} total</span>
+    </div>
+
+    {incomeError && (
+        <p className="error">{incomeError}</p>
+    )}
+
+    {incomes.length === 0 ? (
+        <div className="empty-state">
+            <div className="empty-illustration">
+                <span>₹</span>
+                <i>＋</i>
+            </div>
+            <h3>No income recorded yet</h3>
+            <p>Add your first income to start tracking your earnings.</p>
+        </div>
+    ) : (
+        <div className="transaction-list">
+            {incomes.map((income) => (
+                <article className="transaction" key={income._id}>
+                    <div className="category-icon">
+                        ₹
+                    </div>
+
+                    <div className="transaction-info">
+                        <h3>{income.title}</h3>
+                        <p>
+                            <span className="category-label">
+                                {income.category}
+                            </span>
+                            <span className="transaction-dot">·</span>
+                            {new Date(income.date).toLocaleDateString('en-IN', {
+                                day: 'numeric',
+                                month: 'short',
+                                year: 'numeric',
+                                timeZone: 'UTC'
+                            })}
+                        </p>
+                    </div>
+
+                    <div className="transaction-end">
+                        <strong>
+                            +₹{Number(income.amount).toLocaleString('en-IN', {
+                                minimumFractionDigits: 2,
+                                maximumFractionDigits: 2
+                            })}
+                        </strong>
+
+                        <div className="transaction-actions">
+                            <button
+                                className="action-edit"
+                                type="button"
+                                onClick={() => handleIncomeEdit(income)}
+                            >
+                                Edit
+                            </button>
+
+                            <button
+                                className="action-delete"
+                                type="button"
+                                onClick={() => handleIncomeDelete(income._id)}
+                            >
+                                Delete
+                            </button>
+                        </div>
+                    </div>
+                </article>
+            ))}
+        </div>
+    )}
+</section>
 
       <footer className="footer">
         <span className="footer-brand">spendwise.</span>
