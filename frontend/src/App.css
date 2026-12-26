@@ -1944,3 +1944,11 @@ body {
 #root {
     max-width: none;
 }
+
+.income-panel {
+    margin-bottom: 24px;
+}
+
+.income-transactions {
+    margin-top: 24px;
+}
