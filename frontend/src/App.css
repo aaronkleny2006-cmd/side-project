@@ -1842,6 +1842,8 @@ button:active {
 
 .logout-button {
     display: inline-flex !important;
+    white-space: nowrap;
+    flex-shrink: 0;
     align-items: center;
     justify-content: center;
     margin-left: auto !important;
