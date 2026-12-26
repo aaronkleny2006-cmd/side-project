@@ -1886,42 +1886,33 @@ body {
     box-sizing: border-box;
 }
 
-/* Smaller screens: keep the artwork subtle and card comfortable */
-/* Mobile adjustments */
+/* Responsive login page */
 @media (max-width: 600px) {
     .login-page {
+        width: 100%;
+        min-height: 100vh;
+        min-height: 100svh;
         padding: 18px;
+        justify-content: center;
+        background-position: 76% center;
+        background-size: cover;
     }
-
-    .login-page::before {
-        width: 380px;
-        height: 380px;
-        top: -210px;
-        right: -190px;
-    }
-
-        .login-page::after {
-        width: 300px;
-        height: 300px;
-        left: -180px;
-        bottom: -190px;
-    }
-}
 
     .login-card {
-        max-width: 440px;
-        padding: 34px 25px;
+        width: 100%;
+        max-width: 420px;
+        padding: 32px 24px;
         border-radius: 19px;
     }
 
     .login-card h1 {
         font-size: 32px;
     }
-
+}
 
 @media (max-width: 360px) {
     .login-card {
-        padding: 30px 20px;
+        padding: 28px 20px;
     }
 }
 
@@ -1946,24 +1937,8 @@ body,
 html,
 body {
     overflow-x: hidden;
-    background: #0b3025;
+    background: #f5f7f2;
 }
-
 #root {
     max-width: none;
-}
-
-
-@media (max-width: 600px) {
-    .login-page {
-        justify-content: center;
-        padding: 20px;
-        background-position: 68% center;
-    }
-
-    .login-card {
-        width: 100%;
-        max-width: 420px;
-        padding: 32px 24px;
-    }
 }
