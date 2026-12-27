@@ -41,6 +41,8 @@ function App() {
   const [checkingLogin, setCheckingLogin] = useState(true);
   const [expenses, setExpenses] = useState([]);
   const [incomes, setIncomes] = useState([]);
+const [showAllExpenses, setShowAllExpenses] = useState(false);
+const [showAllIncomes, setShowAllIncomes] = useState(false);
 const [incomeTitle, setIncomeTitle] = useState('');
 const [incomeAmount, setIncomeAmount] = useState('');
 const [incomeCategory, setIncomeCategory] = useState('Salary');
@@ -909,7 +911,92 @@ const monthlyChange = previousMonthSpend === 0
   </p>
 </section>
 
-<section className="panel form-panel income-panel">
+
+      <main className="dashboard">
+        <section className="panel form-panel">
+          <div className="section-heading">
+            <div>
+              <p className="section-kicker">KEEP TRACK</p>
+              <h2>{editId ? 'Edit expense' : 'Add an expense'}</h2>
+            </div>
+            <span className="heading-icon">＋</span>
+          </div>
+
+          <p className="section-description">
+            Record where your money goes.
+          </p>
+
+          <form ref={formRef} onSubmit={handleSubmit}>
+            <label htmlFor="expense-title">Expense name</label>
+            <input
+              id="expense-title"
+              type="text"
+              placeholder="e.g. Weekend lunch"
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              maxLength={100}
+              required
+            />
+
+            <label htmlFor="expense-amount">Amount</label>
+            <div className="amount-input">
+              <span>₹</span>
+              <input
+                id="expense-amount"
+                type="number"
+                placeholder="0.00"
+                min="0.01"
+                step="0.01"
+                value={amount}
+                onChange={(e) => setAmount(e.target.value)}
+                required
+              />
+            </div>
+
+            <label htmlFor="expense-category">Category</label>
+            <select
+              id="expense-category"
+              value={category}
+              onChange={(e) => setCategory(e.target.value)}
+            >
+              {categories.map((item) => (
+                <option key={item} value={item}>
+                  {categoryIcons[item]} {item}
+                </option>
+              ))}
+            </select>
+
+            <label htmlFor="expense-date">Date</label>
+            <input
+              id="expense-date"
+              type="date"
+              value={date}
+              onChange={(e) => setDate(e.target.value)}
+              required
+            />
+
+            <button className="primary" type="submit">
+              {editId ? '✓  Save changes' : '+  Add expense'}
+            </button>
+
+            {editId && (
+              <button
+                className="secondary"
+                type="button"
+                onClick={resetForm}
+              >
+                Cancel editing
+              </button>
+            )}
+          </form>
+
+          <div className="form-note">
+            <span>✦</span>
+            Every little expense tells a story.
+          </div>
+        </section>
+
+        <section className="panel form-panel income-panel">
     <div className="section-heading">
         <div>
             <p className="section-kicker">MONEY COMING IN</p>
@@ -998,90 +1085,6 @@ const monthlyChange = previousMonthSpend === 0
     </form>
 </section>
 
-      <main className="dashboard">
-        <section className="panel form-panel">
-          <div className="section-heading">
-            <div>
-              <p className="section-kicker">KEEP TRACK</p>
-              <h2>{editId ? 'Edit expense' : 'Add an expense'}</h2>
-            </div>
-            <span className="heading-icon">＋</span>
-          </div>
-
-          <p className="section-description">
-            Record where your money goes.
-          </p>
-
-          <form ref={formRef} onSubmit={handleSubmit}>
-            <label htmlFor="expense-title">Expense name</label>
-            <input
-              id="expense-title"
-              type="text"
-              placeholder="e.g. Weekend lunch"
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              maxLength={100}
-              required
-            />
-
-            <label htmlFor="expense-amount">Amount</label>
-            <div className="amount-input">
-              <span>₹</span>
-              <input
-                id="expense-amount"
-                type="number"
-                placeholder="0.00"
-                min="0.01"
-                step="0.01"
-                value={amount}
-                onChange={(e) => setAmount(e.target.value)}
-                required
-              />
-            </div>
-
-            <label htmlFor="expense-category">Category</label>
-            <select
-              id="expense-category"
-              value={category}
-              onChange={(e) => setCategory(e.target.value)}
-            >
-              {categories.map((item) => (
-                <option key={item} value={item}>
-                  {categoryIcons[item]} {item}
-                </option>
-              ))}
-            </select>
-
-            <label htmlFor="expense-date">Date</label>
-            <input
-              id="expense-date"
-              type="date"
-              value={date}
-              onChange={(e) => setDate(e.target.value)}
-              required
-            />
-
-            <button className="primary" type="submit">
-              {editId ? '✓  Save changes' : '+  Add expense'}
-            </button>
-
-            {editId && (
-              <button
-                className="secondary"
-                type="button"
-                onClick={resetForm}
-              >
-                Cancel editing
-              </button>
-            )}
-          </form>
-
-          <div className="form-note">
-            <span>✦</span>
-            Every little expense tells a story.
-          </div>
-        </section>
-
         <section className="panel transactions-panel">
           <div className="section-heading">
             <div>
@@ -1147,7 +1150,10 @@ const monthlyChange = previousMonthSpend === 0
             </div>
           ) : (
             <div className="transaction-list">
-              {filteredExpenses.map((expense) => (
+              {(showAllExpenses
+              ? filteredExpenses
+               : filteredExpenses.slice(0, 3)
+                 ).map((expense) => (
                 <article className="transaction" key={expense._id}>
                   <div className={`category-icon category-${expense.category.toLowerCase()}`}>
                     {categoryIcons[expense.category] || '💳'}
@@ -1193,6 +1199,16 @@ const monthlyChange = previousMonthSpend === 0
               ))}
             </div>
           )}
+          
+          {filteredExpenses.length > 3 && (
+          <button
+          type="button"
+          className="secondary read-more-button"
+         onClick={() => setShowAllExpenses(!showAllExpenses)}
+        >
+        {showAllExpenses ? 'Show less ↑' : 'Read more ↓'}
+    </button>
+)}
 
           <div className="list-footer">
             <span>Showing {filteredExpenses.length} of {expenses.length} expenses</span>
@@ -1200,9 +1216,7 @@ const monthlyChange = previousMonthSpend === 0
             <span>Synced with your database</span>
           </div>
         </section>
-      </main>
-
-      <section className="panel transactions-panel income-transactions">
+        <section className="panel transactions-panel income-transactions">
     <div className="section-heading">
         <div>
             <p className="section-kicker">YOUR EARNINGS</p>
@@ -1226,7 +1240,10 @@ const monthlyChange = previousMonthSpend === 0
         </div>
     ) : (
         <div className="transaction-list">
-            {incomes.map((income) => (
+            {(showAllIncomes
+             ? incomes
+             : incomes.slice(0, 3)
+              ).map((income) => (
                 <article className="transaction" key={income._id}>
                     <div className="category-icon">
                         ₹
@@ -1276,9 +1293,21 @@ const monthlyChange = previousMonthSpend === 0
                     </div>
                 </article>
             ))}
-        </div>
+               </div>
+    )}
+
+    {incomes.length > 3 && (
+        <button
+            type="button"
+            className="secondary read-more-button"
+            onClick={() => setShowAllIncomes(!showAllIncomes)}
+        >
+            {showAllIncomes ? 'Show less ↑' : 'Read more ↓'}
+        </button>
     )}
 </section>
+
+      </main>
 
       <footer className="footer">
         <span className="footer-brand">spendwise.</span>
